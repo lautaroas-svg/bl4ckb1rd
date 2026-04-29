@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bl4ckb1rd — Cronograma de Limpieza</title>
+
+  <!-- Fuentes: Bebas Neue para títulos, DM Sans para cuerpo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =============================================
+       VARIABLES GLOBALES — Paleta Blackbird
+       Negro profundo + Blanco roto + Amarillo acento
+    ============================================= */
+    :root {
+      --bg:          #0a0a0a;
+      --surface:     #111111;
+      --surface-2:   #1a1a1a;
+      --border:      #222222;
+      --accent:      #f5c518;       /* amarillo cine-noir */
+      --accent-dim:  rgba(245, 197, 24, 0.12);
+      --text-hi:     #f0ece4;       /* casi blanco, cálido */
+      --text-mid:    #8a8580;
+      --text-lo:     #3a3835;
+      --done-color:  #2e7d52;       /* verde oscuro para "hecho" */
+      --radius-card: 16px;
+      --radius-pill: 99px;
+      --font-display: 'Bebas Neue', sans-serif;
+      --font-body:    'DM Sans', sans-serif;
+      --transition:  0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* =============================================
+       RESET Y BASE
+    ============================================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-hi);
+      font-family: var(--font-body);
+      font-size: 15px;
+      min-height: 100vh;
+      /* Textura sutil de ruido */
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    }
+
+    /* =============================================
+       LAYOUT PRINCIPAL
+    ============================================= */
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 40px 20px 80px;
+    }
+
+    /* =============================================
+       HEADER — Logo + Subtítulo
+    ============================================= */
+    header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 48px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .logo-group { display: flex; flex-direction: column; gap: 4px; }
+
+    .logo {
+      font-family: var(--font-display);
+      font-size: clamp(44px, 8vw, 72px);
+      letter-spacing: 4px;
+      line-height: 1;
+      /* Efecto bicolor: palabra dividida */
+      background: linear-gradient(90deg, var(--text-hi) 60%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .logo span { color: var(--accent); -webkit-text-fill-color: var(--accent); }
+
+    .subtitle {
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--text-mid);
+    }
+
+    /* Indicador de semana actual (top-right) */
+    .week-badge {
+      background: var(--accent-dim);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 2px;
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      align-self: flex-start;
+      white-space: nowrap;
+    }
+
+    /* =============================================
+       SELECTOR DE SEMANA
+    ============================================= */
+    .week-selector {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 40px;
+      flex-wrap: wrap;
+    }
+
+    /* Etiqueta invisible pero accesible */
+    .week-selector-label {
+      width: 100%;
+      font-size: 10px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--text-mid);
+      margin-bottom: 4px;
+    }
+
+    .week-btn {
+      flex: 1;
+      min-width: 80px;
+      padding: 14px 10px;
+      border-radius: var(--radius-card);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-mid);
+      font-family: var(--font-display);
+      font-size: 20px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: all var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Línea de acento inferior al hover */
+    .week-btn::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 50%;
+      width: 0; height: 2px;
+      background: var(--accent);
+      transition: all var(--transition);
+      transform: translateX(-50%);
+    }
+
+    .week-btn:hover { border-color: var(--text-lo); color: var(--text-hi); }
+    .week-btn:hover::after { width: 60%; }
+
+    /* Estado activo */
+    .week-btn.active {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .week-btn.active::after { width: 60%; }
+
+    /* =============================================
+       GRID DE CARDS
+    ============================================= */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    /* =============================================
+       CARD INDIVIDUAL
+    ============================================= */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 24px;
+      transition: transform var(--transition), border-color var(--transition);
+      animation: fadeSlideIn 0.35s ease both;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: var(--text-lo);
+    }
+
+    /* Animación de entrada al cambiar semana */
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Retardo escalonado para cada card */
+    .card:nth-child(1) { animation-delay: 0.00s; }
+    .card:nth-child(2) { animation-delay: 0.06s; }
+    .card:nth-child(3) { animation-delay: 0.12s; }
+    .card:nth-child(4) { animation-delay: 0.18s; }
+
+    /* Encabezado de la card: número de bloque */
+    .card-block-num {
+      font-size: 10px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--text-mid);
+      margin-bottom: 10px;
+    }
+
+    /* Nombre de la zona */
+    .card-zone {
+      font-family: var(--font-display);
+      font-size: 26px;
+      letter-spacing: 1.5px;
+      line-height: 1.1;
+      margin-bottom: 16px;
+    }
+
+    /* Ícono de zona */
+    .card-icon {
+      font-size: 28px;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    /* Chip del responsable */
+    .card-owner {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      padding: 6px 14px;
+      margin-bottom: 20px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    /* Punto de color del avatar */
+    .owner-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* =============================================
+       CHECKLIST DE TAREAS
+    ============================================= */
+    .checklist { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+
+    .checklist-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-mid);
+      cursor: pointer;
+      user-select: none;
+      transition: color var(--transition);
+    }
+
+    .checklist-item:hover { color: var(--text-hi); }
+
+    /* Checkbox personalizado */
+    .checklist-item input[type="checkbox"] { display: none; }
+
+    .check-box {
+      width: 16px; height: 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 4px;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      transition: all var(--transition);
+    }
+
+    .checklist-item:hover .check-box { border-color: var(--text-mid); }
+
+    /* Estado: marcado */
+    .checklist-item input:checked ~ .check-box {
+      background: var(--done-color);
+      border-color: var(--done-color);
+    }
+
+    .checklist-item input:checked ~ .check-box::after {
+      content: '✓';
+      color: white;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    /* Texto tachado cuando está marcado */
+    .checklist-item input:checked ~ .task-text {
+      text-decoration: line-through;
+      color: var(--text-lo);
+    }
+
+    /* =============================================
+       DIVIDER DENTRO DE LA CARD
+    ============================================= */
+    .card-divider {
+      width: 100%;
+      height: 1px;
+      background: var(--border);
+      margin: 16px 0;
+    }
+
+    /* =============================================
+       FOOTER
+    ============================================= */
+    footer {
+      margin-top: 60px;
+      text-align: center;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text-lo);
+    }
+
+    footer span { color: var(--accent); }
+
+    /* =============================================
+       RESPONSIVE — Mobile first
+    ============================================= */
+    @media (max-width: 480px) {
+      header { flex-direction: column; align-items: flex-start; }
+      .cards-grid { grid-template-columns: 1fr; }
+      .week-btn { min-width: 60px; font-size: 18px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <!-- ==========================================
+         CABECERA
+    =========================================== -->
+    <header>
+      <div class="logo-group">
+        <div class="logo">Bl<span>4</span>ckb<span>1</span>rd</div>
+        <div class="subtitle">Cronograma de Limpieza · Depto compartido</div>
+      </div>
+      <!-- Badge que muestra la semana activa -->
+      <div class="week-badge" id="weekBadge">SEMANA 1</div>
+    </header>
+
+    <!-- ==========================================
+         SELECTOR DE SEMANA
+    =========================================== -->
+    <div class="week-selector">
+      <div class="week-selector-label">Seleccioná la semana actual</div>
+      <!-- Los botones se generan con JS para evitar repetición -->
+      <button class="week-btn" data-week="1">01</button>
+      <button class="week-btn" data-week="2">02</button>
+      <button class="week-btn" data-week="3">03</button>
+      <button class="week-btn" data-week="4">04</button>
+    </div>
+
+    <!-- ==========================================
+         GRID DE CARDS (se llena con JS)
+    =========================================== -->
+    <div class="cards-grid" id="cardsGrid"></div>
+
+    <!-- ==========================================
+         FOOTER
+    =========================================== -->
+    <footer>
+      <span>Bl4ckb1rd</span> · Rotación automática de tareas · 2025
+    </footer>
+
+  </div>
+
+  <script>
+    /* ============================================
+       DATOS DE LA APLICACIÓN
+       Centralizo todo acá para que sea fácil
+       de modificar en el futuro.
+    ============================================ */
+
+    // Los 4 integrantes del depto, con un color identificador cada uno
+    const MIEMBROS = [
+      { nombre: 'Jorge',    color: '#e05c5c' }, // rojo
+      { nombre: 'Mariano',  color: '#5ca8e0' }, // azul
+      { nombre: 'Nahuel',   color: '#5ce09e' }, // verde
+      { nombre: 'Napoleón', color: '#e0a85c' }, // naranja
+    ];
+
+    // Los 4 bloques de zonas a limpiar
+    // Cada bloque tiene: nombre para mostrar, ícono emoji, y lista de tareas
+    const BLOQUES = [
+      {
+        id: 1,
+        zona: 'Cocina',
+        icono: '🍳',
+        tareas: [
+          'Limpiar mesadas y encimera',
+          'Fregar piso',
+          'Limpiar microondas / horno',
+          'Sacar la basura',
+          'Desengrasado de hornallas',
+        ],
+      },
+      {
+        id: 2,
+        zona: 'Sala + Pasillo',
+        icono: '🛋️',
+        tareas: [
+          'Aspirar / barrer el piso',
+          'Pasar el lampazo húmedo',
+          'Limpiar muebles y estantes',
+          'Sacudir almohadones',
+          'Ordenar el espacio',
+        ],
+      },
+      {
+        id: 3,
+        zona: 'Baño A + Baño B',
+        icono: '🚿',
+        tareas: [
+          'Limpiar inodoros (adentro y afuera)',
+          'Fregar pisos y juntas',
+          'Limpiar espejos y vidrios',
+          'Desinfectar lavabos y grifos',
+          'Reponer papel y jabón',
+        ],
+      },
+      {
+        id: 4,
+        zona: 'Baño C + Balcón',
+        icono: '🌿',
+        tareas: [
+          'Limpiar inodoro del Baño C',
+          'Fregar el piso del balcón',
+          'Limpiar barandas y rejas',
+          'Sacudir muebles de exterior',
+          'Regar plantas (si hay)',
+        ],
+      },
+    ];
+
+    /* ============================================
+       LÓGICA DE ROTACIÓN
+       La semana actúa como offset para rotar
+       quién hace qué bloque.
+       Semana 1: [Jorge, Mariano, Nahuel, Napoleón]
+       Semana 2: [Napoleón, Jorge, Mariano, Nahuel]  ← rota 1 lugar
+       Semana 3: [Nahuel, Napoleón, Jorge, Mariano]  ← rota 2 lugares
+       Semana 4: [Mariano, Nahuel, Napoleón, Jorge]  ← rota 3 lugares
+    ============================================ */
+    function getResponsable(bloqueIndex, semana) {
+      // (semana - 1) porque las semanas van de 1 a 4
+      const offset = (semana - 1);
+      // El módulo asegura que la rotación sea circular
+      const memberIndex = (bloqueIndex + offset) % MIEMBROS.length;
+      return MIEMBROS[memberIndex];
+    }
+
+    /* ============================================
+       PERSISTENCIA CON localStorage
+       Guardo y recupero la semana seleccionada
+       para que sobreviva a recargas de página.
+    ============================================ */
+    const STORAGE_KEY = 'bl4ckb1rd_semana';
+
+    function guardarSemana(semana) {
+      localStorage.setItem(STORAGE_KEY, semana);
+    }
+
+    function recuperarSemana() {
+      // Si no hay nada guardado, arrancamos en la semana 1
+      return parseInt(localStorage.getItem(STORAGE_KEY) || '1', 10);
+    }
+
+    /* ============================================
+       GENERACIÓN DE CARDS
+       Borro y recreo las cards cada vez que
+       cambia la semana para que la animación
+       de entrada se dispare de nuevo.
+    ============================================ */
+    function renderCards(semana) {
+      const grid = document.getElementById('cardsGrid');
+
+      // Limpio el contenedor antes de recrear
+      grid.innerHTML = '';
+
+      BLOQUES.forEach((bloque, index) => {
+        // Obtengo el responsable para este bloque en esta semana
+        const responsable = getResponsable(index, semana);
+
+        // Creo el elemento de la card
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        // Genero el HTML de la checklist
+        // Uso un ID único por ítem para persistir el estado del check
+        const checklistHTML = bloque.tareas.map((tarea, ti) => {
+          const checkId = `check-s${semana}-b${bloque.id}-t${ti}`;
+          // Recupero si esta tarea ya estaba marcada
+          const estaHecho = localStorage.getItem(checkId) === 'true';
+          return `
+            <li class="checklist-item">
+              <label style="display:flex;align-items:center;gap:10px;cursor:pointer;width:100%">
+                <input
+                  type="checkbox"
+                  id="${checkId}"
+                  ${estaHecho ? 'checked' : ''}
+                  onchange="toggleTarea('${checkId}', this.checked)"
+                />
+                <span class="check-box">${estaHecho ? '✓' : ''}</span>
+                <span class="task-text">${tarea}</span>
+              </label>
+            </li>
+          `;
+        }).join('');
+
+        // Armo el contenido completo de la card
+        card.innerHTML = `
+          <div class="card-block-num">Bloque ${bloque.id}</div>
+          <span class="card-icon">${bloque.icono}</span>
+          <div class="card-zone">${bloque.zona}</div>
+          <div class="card-owner">
+            <span class="owner-dot" style="background:${responsable.color}"></span>
+            ${responsable.nombre}
+          </div>
+          <div class="card-divider"></div>
+          <ul class="checklist">${checklistHTML}</ul>
+        `;
+
+        grid.appendChild(card);
+      });
+    }
+
+    /* ============================================
+       TOGGLE DE TAREAS
+       Guardo en localStorage si una tarea
+       está marcada o no, por semana/bloque/tarea.
+    ============================================ */
+    function toggleTarea(checkId, estaChecked) {
+      localStorage.setItem(checkId, estaChecked);
+
+      // Actualizo visualmente el check-box sin rerenderizar todo
+      const input = document.getElementById(checkId);
+      if (!input) return;
+      const checkBox = input.nextElementSibling;
+      const taskText = checkBox.nextElementSibling;
+
+      if (estaChecked) {
+        checkBox.style.background = 'var(--done-color)';
+        checkBox.style.borderColor = 'var(--done-color)';
+        checkBox.textContent = '✓';
+        checkBox.style.color = 'white';
+        taskText.style.textDecoration = 'line-through';
+        taskText.style.color = 'var(--text-lo)';
+      } else {
+        checkBox.style.background = '';
+        checkBox.style.borderColor = '';
+        checkBox.textContent = '';
+        taskText.style.textDecoration = '';
+        taskText.style.color = '';
+      }
+    }
+
+    /* ============================================
+       ACTUALIZAR SEMANA ACTIVA
+       Centralizo la lógica de cambio de semana:
+       1. Guardo en localStorage
+       2. Actualizo los botones (activo/inactivo)
+       3. Actualizo el badge del header
+       4. Rerenderizo las cards
+    ============================================ */
+    function setSemana(semana) {
+      guardarSemana(semana);
+
+      // Actualizo estilos de los botones
+      document.querySelectorAll('.week-btn').forEach(btn => {
+        const isActive = parseInt(btn.dataset.week) === semana;
+        btn.classList.toggle('active', isActive);
+      });
+
+      // Actualizo el badge superior
+      document.getElementById('weekBadge').textContent = `SEMANA ${semana}`;
+
+      // Rerenderizo las cards con la nueva semana
+      renderCards(semana);
+    }
+
+    /* ============================================
+       INICIALIZACIÓN DE LA APP
+       Se ejecuta cuando carga la página.
+    ============================================ */
+    function init() {
+      // Recupero la semana guardada (o 1 si es primera vez)
+      const semanaGuardada = recuperarSemana();
+
+      // Conecto los botones de semana
+      document.querySelectorAll('.week-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const semana = parseInt(btn.dataset.week);
+          setSemana(semana);
+        });
+      });
+
+      // Arranco con la semana guardada
+      setSemana(semanaGuardada);
+    }
+
+    // Arranco todo cuando el DOM está listo
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
